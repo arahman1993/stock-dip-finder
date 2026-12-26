@@ -143,6 +143,8 @@ def test_cli_modes_sectors_enrich_and_nested_exports(monkeypatch, tmp_path: Path
     assert "VOO $" in table_out
     assert "Breadth:" in table_out
     assert "FwdPE" in table_out
+    assert "22.5" in table_out
+    assert "2026-08-01" in table_out
     assert "AAPL" in table_out
     assert "INTU" not in table_out  # Contrarian downtrend filtered out in pullback mode
     assert enriched_calls == [["AAPL"]]

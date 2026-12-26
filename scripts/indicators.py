@@ -49,18 +49,16 @@ def compute_rsi_values(closes: Sequence[float], period: int = 14) -> list[float]
         c_curr = closes[i]
         c_prev = closes[i - 1]
         if not (math.isfinite(c_curr) and math.isfinite(c_prev)):
-            gains.append(0.0)
-            losses.append(0.0)
+            gains.append(math.nan)
+            losses.append(math.nan)
             continue
         delta = c_curr - c_prev
         gains.append(delta if delta > 0.0 else 0.0)
         losses.append(-delta if delta < 0.0 else 0.0)
 
-    # Seed with SMA of the first `period` deltas (Wilder 1978 / TradingView RMA)
-    avg_gain = sum(gains[:period]) / period
-    avg_loss = sum(losses[:period]) / period
-
     def _rsi_from_avgs(ag: float, al: float) -> float:
+        if not (math.isfinite(ag) and math.isfinite(al)):
+            return math.nan
         if al == 0.0 and ag == 0.0:
             return 50.0
         if al == 0.0:
@@ -70,11 +68,25 @@ def compute_rsi_values(closes: Sequence[float], period: int = 14) -> list[float]
         rs = ag / al
         return 100.0 - (100.0 / (1.0 + rs))
 
+    # Seed with SMA of the first `period` deltas (Wilder 1978 / TradingView RMA)
+    if all(math.isfinite(g) and math.isfinite(l) for g, l in zip(gains[:period], losses[:period])):
+        avg_gain = sum(gains[:period]) / period
+        avg_loss = sum(losses[:period]) / period
+    else:
+        avg_gain = math.nan
+        avg_loss = math.nan
+
     result[period] = _rsi_from_avgs(avg_gain, avg_loss)
 
     for idx in range(period, len(gains)):
-        avg_gain = (avg_gain * (period - 1) + gains[idx]) / period
-        avg_loss = (avg_loss * (period - 1) + losses[idx]) / period
+        g_val = gains[idx]
+        l_val = losses[idx]
+        if math.isfinite(avg_gain) and math.isfinite(avg_loss) and math.isfinite(g_val) and math.isfinite(l_val):
+            avg_gain = (avg_gain * (period - 1) + g_val) / period
+            avg_loss = (avg_loss * (period - 1) + l_val) / period
+        else:
+            avg_gain = math.nan
+            avg_loss = math.nan
         result[idx + 1] = _rsi_from_avgs(avg_gain, avg_loss)
 
     return result
@@ -113,7 +125,7 @@ def compute_ema_values(values: Sequence[float], span: int) -> list[float]:
     if n < span:
         return result
 
-    # Find first contiguous window of `span` finite values
+    # Find first contiguous window of `span` finite values (skips leading warm-up NaNs)
     start_idx: int | None = None
     for i in range(span - 1, n):
         window_slice = values[i - span + 1 : i + 1]
@@ -129,11 +141,12 @@ def compute_ema_values(values: Sequence[float], span: int) -> list[float]:
     prev = result[start_idx]
     for i in range(start_idx + 1, n):
         v = values[i]
-        if math.isfinite(v):
+        if math.isfinite(v) and math.isfinite(prev):
             prev = alpha * v + (1.0 - alpha) * prev
             result[i] = prev
         else:
-            result[i] = prev
+            prev = math.nan
+            result[i] = math.nan
     return result
 
 
@@ -155,19 +168,30 @@ def compute_atr_values(
     if n <= period:
         return result
 
-    tr = [0.0] * n
-    tr[0] = max(0.0, highs[0] - lows[0])
+    tr = [math.nan] * n
+    if math.isfinite(highs[0]) and math.isfinite(lows[0]):
+        tr[0] = max(0.0, highs[0] - lows[0])
     for i in range(1, n):
+        if not (math.isfinite(highs[i]) and math.isfinite(lows[i]) and math.isfinite(closes[i - 1])):
+            tr[i] = math.nan
+            continue
         hl = highs[i] - lows[i]
         hc = abs(highs[i] - closes[i - 1])
         lc = abs(lows[i] - closes[i - 1])
         tr[i] = max(hl, hc, lc)
 
     # Wilder seed over first `period` true ranges (bars 1..period)
-    atr = sum(tr[1 : period + 1]) / period
+    if all(math.isfinite(v) for v in tr[1 : period + 1]):
+        atr = sum(tr[1 : period + 1]) / period
+    else:
+        atr = math.nan
     result[period] = atr
+
     for i in range(period + 1, n):
-        atr = (atr * (period - 1) + tr[i]) / period
+        if math.isfinite(atr) and math.isfinite(tr[i]):
+            atr = (atr * (period - 1) + tr[i]) / period
+        else:
+            atr = math.nan
         result[i] = atr
 
     return result

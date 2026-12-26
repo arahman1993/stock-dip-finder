@@ -345,7 +345,7 @@ def filter_rows(
     if rsi_threshold is not None:
         filtered = [r for r in filtered if r.get("RSI(14)", 100.0) < rsi_threshold]
 
-    return filtered
+    return [dict(r) for r in filtered]
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -448,7 +448,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--cache-ttl",
         type=int,
         default=60,
-        help="Cache TTL in minutes (default: 60)",
+        help=(
+            "Cache TTL in minutes (default: 60). Intraday runs may cache a partial "
+            "trading session for up to the TTL; pass --refresh or --no-cache for live updates."
+        ),
     )
     return parser
 
@@ -539,14 +542,16 @@ def main(argv: list[str] | None = None) -> int:
         candidates = filtered if args.rsi_threshold is not None else [r for r in filtered if r["Signal"] != "NONE"]
         display_rows = candidates[: args.top] if args.top and args.top > 0 else candidates
 
-    # Optional enrichment on displayed top candidates only (fast!)
+    # Optional enrichment on displayed top candidates only (fast!), applied explicitly
+    # to all row collections without relying on shared dict references.
     if args.enrich and display_rows:
         enrich_tickers = [r["Ticker"] for r in display_rows]
         fundamentals = fetch_fundamentals(enrich_tickers)
-        for row in rows:
-            extra = fundamentals.get(row["Ticker"])
-            if extra:
-                row.update(extra)
+        for collection in (rows, filtered, display_rows):
+            for row in collection:
+                extra = fundamentals.get(row["Ticker"])
+                if extra:
+                    row.update(extra)
 
     # Stdout rendering
     if args.format == "json":

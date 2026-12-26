@@ -112,16 +112,19 @@ py -m venv .venv
 ### Backtester Terminal Output
 
 ```text
-================================================================================================================================
-  STOCK DIP FINDER BACKTEST  |  Total Deduplicated Signals: 142
-================================================================================================================================
-  Dip Type    Signal    Trades   Avg5D  Avg20D  Med20D  Win20D  Alpha20  BeatVOO  MaxDD20  Avg60D  Win60D  Alpha60
-  ----------- --------- ------ ------- ------- ------- ------- -------- -------- -------- ------- ------- --------
-  PULLBACK    STRONG        18  +2.14%  +5.82%  +5.10%   77.8%   +4.12%   72.2%   -2.45% +11.40%   83.3%   +6.25%
-  PULLBACK    MODERATE      54  +1.25%  +3.40%  +3.05%   68.5%   +1.95%   61.1%   -3.80%  +7.85%   74.1%   +3.10%
-  CONTRARIAN  STRONG        29  +0.90%  +2.10%  +1.45%   55.2%   +0.40%   51.7%   -7.90%  +4.20%   58.6%   -0.85%
-================================================================================================================================
+==========================================================================================================================================
+  STOCK DIP FINDER BACKTEST  |  Entry: Next Open (t+1)  |  Total Deduplicated Signals: 142
+==========================================================================================================================================
+  Dip Type    Signal    Trades  N20  N60   Avg5D  Avg20D  Med20D  Win20D  Alpha20  BeatVOO  MaxDD20  Avg60D  Win60D  Alpha60
+  ----------- --------- ------ ---- ---- ------- ------- ------- ------- -------- -------- -------- ------- ------- --------
+  PULLBACK    STRONG        18   18   16  +2.14%  +5.82%  +5.10%   77.8%   +4.12%   72.2%   -2.45% +11.40%   83.3%   +6.25%
+  PULLBACK    MODERATE      54   52   48  +1.25%  +3.40%  +3.05%   68.5%   +1.95%   61.1%   -3.80%  +7.85%   74.1%   +3.10%
+  CONTRARIAN  STRONG        29   28   25  +0.90%  +2.10%  +1.45%   55.2%   +0.40%   51.7%   -7.90%  +4.20%   58.6%   -0.85%
+==========================================================================================================================================
+  Note: Backtests on today's top-100 constituents carry survivorship bias, and overlapping forward windows across stocks are correlated.
 ```
+
+> Pass `--entry close` to compare against signal-bar close entry; default is `--entry next_open` (`Open[t+1]`) for realistic post-close execution.
 
 ### Key CLI Options (`scripts/analyze_dips.py`)
 
@@ -142,7 +145,7 @@ py -m venv .venv
 | `--output PATH` | Custom export path (`.xlsx`, `.csv`, or `.json`; parent directories created automatically) |
 | `--no-export` | Skip writing an output file |
 | `--refresh` / `--no-cache` | Force fresh Yahoo Finance download / disable cache |
-| `--cache-ttl MINUTES` | Cache expiration window in minutes (default: `60`) |
+| `--cache-ttl MINUTES` | Cache expiration window in minutes (default: `60`; intraday runs may cache a partial session bar until TTL expires) |
 
 ## Scoring Methodology (v2)
 

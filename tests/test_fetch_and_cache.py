@@ -30,6 +30,11 @@ def test_ohlcv_cache_hit_ttl_period_and_clear(tmp_path: Path):
 
     cache.set("AAPL", period_days=400, bars=bars, now=1000.0)
 
+    # Cache metadata includes last_bar_date for transparency
+    import json
+    raw_payload = json.loads((tmp_path / "AAPL.json").read_text(encoding="utf-8"))
+    assert raw_payload["last_bar_date"] == bars[-1]["Date"]
+
     # Fresh hit within TTL and sufficient period_days
     hit = cache.get("AAPL", min_period_days=400, now=2000.0)
     assert hit == bars

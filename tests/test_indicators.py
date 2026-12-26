@@ -130,3 +130,25 @@ def test_relative_strength_date_alignment():
     b_closes = [100.0, 101.0, 102.0, 103.0, 104.0, 105.0, 106.0]
     rs = compute_relative_strength(s_dates, s_closes, b_dates, b_closes, window=5)
     assert rs == pytest.approx(-10.0)
+
+
+def test_non_finite_data_propagates_nan_in_rsi_ema_and_atr():
+    # A NaN gap in the middle of prices must propagate NaN rather than masquerade as a 0-move bar
+    closes = [100.0 + i for i in range(20)] + [math.nan] + [125.0 + i for i in range(5)]
+    rsi = compute_rsi_values(closes, period=14)
+    assert math.isfinite(rsi[19])
+    assert math.isnan(rsi[20])
+    assert math.isnan(rsi[-1])
+
+    ema = compute_ema_values(closes, span=5)
+    assert math.isfinite(ema[19])
+    assert math.isnan(ema[20])
+    assert math.isnan(ema[-1])
+
+    highs = [c + 1.0 if math.isfinite(c) else math.nan for c in closes]
+    lows = [c - 1.0 if math.isfinite(c) else math.nan for c in closes]
+    atr = compute_atr_values(highs, lows, closes, period=14)
+    assert math.isfinite(atr[19])
+    assert math.isnan(atr[20])
+    assert math.isnan(atr[-1])
+

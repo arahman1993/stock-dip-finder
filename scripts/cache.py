@@ -77,6 +77,7 @@ class OHLCVCache:
             "ticker": ticker.upper(),
             "fetched_at": time.time() if now is None else now,
             "period_days": int(period_days),
+            "last_bar_date": bars[-1].get("Date") if isinstance(bars[-1], dict) else None,
             "bars": bars,
         }
         tmp_path = self._path_for(ticker).with_suffix(".json.tmp")
