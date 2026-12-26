@@ -17,6 +17,8 @@ A Python stock screener and walk-forward backtester that identifies oversold dip
 
 ## Installation
 
+### macOS / Linux
+
 ```bash
 git clone https://github.com/arahman1993/stock-dip-finder.git
 cd stock-dip-finder
@@ -25,9 +27,21 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
+### Windows (PowerShell)
+
+```powershell
+git clone https://github.com/arahman1993/stock-dip-finder.git
+cd stock-dip-finder
+
+py -m venv .venv
+.\.venv\Scripts\pip install -r requirements.txt
+```
+
 ## Usage
 
 ### Run the screener
+
+**macOS / Linux:**
 
 ```bash
 # Default top-100 screen (both Pullback & Contrarian setups)
@@ -46,11 +60,67 @@ python3 -m venv .venv
 .venv/bin/python scripts/analyze_dips.py --output reports/today_dips.csv
 ```
 
+**Windows (PowerShell):**
+
+```powershell
+# Default top-100 screen (both Pullback & Contrarian setups)
+.\.venv\Scripts\python scripts\analyze_dips.py --top 50
+
+# Healthy pullbacks in uptrends only, with Forward P/E & Next Earnings Date
+.\.venv\Scripts\python scripts\analyze_dips.py --mode pullback --top 20 --enrich
+
+# Filter by GICS sector or RSI(14)
+.\.venv\Scripts\python scripts\analyze_dips.py --sector Technology --rsi-threshold 35 --top 15
+
+# Custom tickers, JSON stdout, skip Excel export
+.\.venv\Scripts\python scripts\analyze_dips.py --tickers AAPL,MSFT,NVDA,AMZN --format json --no-export
+```
+
 ### Run the historical backtester
 
 ```bash
-# Evaluate 3-year walk-forward signal performance against VOO
+# macOS / Linux — evaluate 3-year walk-forward signal performance against VOO
 .venv/bin/python scripts/backtest.py --period 1095 --cooldown 10
+```
+
+```powershell
+# Windows (PowerShell)
+.\.venv\Scripts\python scripts\backtest.py --period 1095 --cooldown 10
+```
+
+## Sample Output
+
+### Screener Terminal Output
+
+```text
+==============================================================================================================================================
+  STOCK DIP FINDER  |  Data As-Of: 2026-02-20  |  Mode: ALL  |  Showing 2 of 100 stocks
+  VOO $546.12 (+0.34%) RSI 58.2 | vsSMA200 +8.4%  ||  Breadth: 62% > SMA50, 74% > SMA200
+==============================================================================================================================================
+  Ticker  Company               Sector           Price   RSI Trn    vs50   vs200  BB%B  RVOL   RS20 Type       Score Signal       1D%  52W Hi
+  ------- --------------------- ------------- -------- ----- --- ------- ------- ----- ----- ------ ---------- ----- -------- ------- -------
+  INTU    Intuit Inc.           Technology      380.55  20.9   ↓  -17.4%  -32.0%  0.09  3.0x -19.2% CONTRARIAN  85.0 STRONG    -1.12%  -40.5%
+  AAPL    Apple Inc.            Technology      214.47  24.8   ↑   -7.5%   +7.8%  0.19  1.8x -12.2% PULLBACK    72.3 STRONG    +0.47%  -12.6%
+==============================================================================================================================================
+  Summary: 2 STRONG | 0 MODERATE | 0 WEAK  (1 Pullback-in-Uptrend, 1 Contrarian-Downtrend)
+  RSI < 30 (oversold): 2 stocks  |  RSI > 70 (overbought): 5 stocks
+  Top Dip Sectors (STRONG/MODERATE): Technology (2)
+```
+
+> **Excel Export:** Results are saved to `output/dips_YYYYMMDD.xlsx` by default with styled headers, frozen panes, auto-filters, color-coded signal badges, and a `Market Summary` tab (plus separate `Filtered Dips` and `All Stocks` sheets whenever filters are active). Pass `--output path.csv` or `--output path.json` for CSV/JSON, or `--no-export` to skip file creation.
+
+### Backtester Terminal Output
+
+```text
+================================================================================================================================
+  STOCK DIP FINDER BACKTEST  |  Total Deduplicated Signals: 142
+================================================================================================================================
+  Dip Type    Signal    Trades   Avg5D  Avg20D  Med20D  Win20D  Alpha20  BeatVOO  MaxDD20  Avg60D  Win60D  Alpha60
+  ----------- --------- ------ ------- ------- ------- ------- -------- -------- -------- ------- ------- --------
+  PULLBACK    STRONG        18  +2.14%  +5.82%  +5.10%   77.8%   +4.12%   72.2%   -2.45% +11.40%   83.3%   +6.25%
+  PULLBACK    MODERATE      54  +1.25%  +3.40%  +3.05%   68.5%   +1.95%   61.1%   -3.80%  +7.85%   74.1%   +3.10%
+  CONTRARIAN  STRONG        29  +0.90%  +2.10%  +1.45%   55.2%   +0.40%   51.7%   -7.90%  +4.20%   58.6%   -0.85%
+================================================================================================================================
 ```
 
 ### Key CLI Options (`scripts/analyze_dips.py`)
@@ -104,8 +174,15 @@ See [`references/rsi-strategy.md`](references/rsi-strategy.md) for complete form
 ## Running Tests
 
 ```bash
+# macOS / Linux
 .venv/bin/pip install pytest
 .venv/bin/pytest
+```
+
+```powershell
+# Windows (PowerShell)
+.\.venv\Scripts\pip install pytest
+.\.venv\Scripts\pytest
 ```
 
 ## Project Structure
