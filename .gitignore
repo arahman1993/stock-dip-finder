@@ -8,8 +8,12 @@ __pycache__/
 venv/
 ENV/
 env/
+.pytest_cache/
 
-# Excel/CSV output
+# Local OHLCV cache
+.cache/
+
+# Excel/CSV/JSON output
 output/
 *.xlsx
 *.csv
